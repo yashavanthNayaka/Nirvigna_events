@@ -1,8 +1,8 @@
 {
  "meta": {
   "version": "1.0",
-  "revision": "20261211-132022-ywzgdgk4ne",
-  "updatedAt": "2026-12-11T13:20:23.690Z"
+  "revision": "20261211-133436-pfhpgm2fju",
+  "updatedAt": "2026-12-11T13:34:37.626Z"
  },
  "services": [
   {
@@ -10,7 +10,7 @@
    "name": "Lakshmi Alankara",
    "icon": "🌺",
    "desc": "Traditional Lakshmi Alankara service for your special occasion.",
-   "price": 2999,
+   "price": 100,
    "note": "",
    "photos": [],
    "videos": [],
