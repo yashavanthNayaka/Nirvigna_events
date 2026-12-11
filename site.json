@@ -1,8 +1,8 @@
 {
  "meta": {
   "version": "1.0",
-  "revision": "20261211-133436-pfhpgm2fju",
-  "updatedAt": "2026-12-11T13:34:37.626Z"
+  "revision": "20261211-133622-cwkjhl4oyr",
+  "updatedAt": "2026-12-11T13:36:23.139Z"
  },
  "services": [
   {
@@ -85,7 +85,7 @@
   }
  ],
  "settings": {
-  "base": "Tumakuru",
+  "base": "Hiriyur",
   "wa": "919113229976",
   "wa2": "917204384118",
   "email": "Yashavanthnayaka357@gmail.com"
