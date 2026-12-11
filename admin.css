@@ -1,0 +1,51 @@
+.kdh-off{display:none!important}
+.kdh-off-preview{opacity:.35;outline:2px dashed #e7bd73;outline-offset:-2px}
+.nv-modal{position:fixed;inset:0;z-index:2000;background:#050308f2;overflow:auto;padding:14px;display:none;box-sizing:border-box}
+.nv-modal.open{display:block}
+.nv-modal-box{max-width:760px;margin:10px auto;background:#17111f;color:#f8f0dc;border:1px solid #9b7b43;border-radius:20px;padding:20px;box-sizing:border-box}
+.nv-modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.nv-modal-head h2{margin:0;color:#f0cf7a;font-size:1.3rem}
+.nv-close{background:transparent;border:1px solid #6a5432;color:#ffe4a8;font-size:1.6rem;line-height:1;width:42px;height:42px;border-radius:12px;cursor:pointer}
+.adm-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.adm-tabs button{background:#211829;border:1px solid #4a3d28;color:#e8dcc4;border-radius:999px;padding:9px 13px;font:inherit;font-size:.88rem;cursor:pointer}
+.adm-tabs button.active{background:#e7bd73;color:#20140b;border-color:#e7bd73;font-weight:800}
+.adm-card{border:1px solid #4a3d28;background:#120d19;border-radius:14px;padding:16px;margin:12px 0}
+.adm-card h3{margin:0 0 10px;color:#ffe4a8;font-size:1.02rem}
+.adm-list{display:grid;gap:8px;margin:10px 0}
+.adm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #3a2f22;border-radius:10px;background:#1a1322}
+.adm-row b{overflow-wrap:anywhere}.adm-row small{display:block;color:#b8adbf;margin-top:2px}
+.adm-row .acts{display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap}
+.adm-btn{border:1px solid #806b45;background:transparent;color:#ffe4a8;border-radius:10px;padding:9px 13px;font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none;display:inline-block}
+.adm-btn.primary{background:linear-gradient(135deg,#ffe4a8,#e7bd73);color:#20140b;font-weight:800;border-color:#e7bd73}
+.adm-btn.danger{border-color:#9d6b55;color:#ffd5c4;background:#2a1713}
+.adm-btn:disabled{opacity:.45;cursor:not-allowed}
+.adm-msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:.9rem;line-height:1.55;border:1px solid #6a5432;background:#1f1820}
+.adm-msg.ok{border-color:#4f8a62;background:#0f2417}.adm-msg.err{border-color:#a5604a;background:#2a1713}.adm-msg.warn{border-color:#a58a4a;background:#2a2312}
+.adm-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.adm-chip{position:relative;width:92px}.adm-chip .th{width:92px;height:70px;border-radius:9px;overflow:hidden;border:1px solid #6a5432;background:#000}
+.adm-chip .th img{width:100%;height:100%;object-fit:cover}
+.adm-chip button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#b3402f;color:#fff;cursor:pointer}
+.adm-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.adm-bar{position:sticky;bottom:-20px;margin:16px -20px -20px;padding:12px 20px;background:#17111f;border-top:1px solid #4a3d28;display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:0 0 20px 20px}
+.adm-dirty{color:#ffe4a8;font-weight:700}
+.adm-fab{position:fixed;right:14px;bottom:14px;z-index:1900;display:none;border:1px solid #e7bd73;background:#e7bd73;color:#20140b;font-weight:800;border-radius:999px;padding:12px 16px;cursor:pointer;box-shadow:0 8px 30px #0009}
+.adm-fab.show{display:block}
+.adm-log{font:12px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:#cfc4b6;background:#0b0710;border:1px solid #3a2f22;border-radius:10px;padding:10px;max-height:240px;overflow:auto}
+.adm-help{font-size:.84rem;line-height:1.7;color:#b8adbf}
+.adm-help code,.adm-msg code{background:#0b0710;border:1px solid #3b3220;border-radius:5px;padding:0 4px}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.field label{font-weight:650;font-size:.92rem}
+.field input,.field select,.field textarea{width:100%;box-sizing:border-box;background:#0b0710;color:#f8f0dc;border:1px solid #5a4a30;border-radius:10px;padding:11px;font:inherit}
+.field textarea{min-height:80px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #3a2f22}.chk input{width:22px;height:22px;flex:0 0 auto}
+@media(max-width:600px){.adm-row{align-items:flex-start;flex-direction:column}.form-row{grid-template-columns:1fr}.nv-modal-box{padding:14px}.adm-bar{margin:16px -14px -14px;padding:12px 14px}}
+/* tidy the "Follow & Connect" buttons (they had no styling and overflowed on phones) */
+.social-media-links{margin:30px auto;max-width:920px;padding:0 14px;box-sizing:border-box;text-align:center}
+.social-eyebrow{margin:0;color:#e7bd73;letter-spacing:2px;font-size:.78rem;font-weight:800}
+.social-media-inner h2{margin:6px 0 16px}
+.social-buttons{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.social-button{display:flex;align-items:center;gap:12px;text-align:left;min-width:0;max-width:100%;padding:12px 16px;border:1px solid rgba(231,189,115,.35);border-radius:14px;background:#17111f;box-sizing:border-box}
+.social-button>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.social-button strong{display:block}.social-button small{display:block;color:#b8adbf}
+.social-icon{color:#e7bd73;font-size:1.3rem}.social-arrow{margin-left:auto;color:#e7bd73}
