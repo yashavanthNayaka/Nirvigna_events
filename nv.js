@@ -68,8 +68,8 @@ function applySocial(){const l=(SITE.social||null);if(!l)return;const ok=l.filte
  const sb=document.querySelector('.social-buttons');if(sb)sb.innerHTML=ok.map(x=>A(x.url,`<span class="social-icon" aria-hidden="true">${ic(x)}</span><span><strong>${esc(x.name||x.type)}</strong><small>${esc(x.handle||'')}</small></span><span class="social-arrow" aria-hidden="true">↗</span>`,'social-button')).join('');
  const fb=document.querySelector('.final-follow-buttons');if(fb)fb.innerHTML=ok.map(x=>A(x.url,ic(x)+' '+esc(x.type==='youtube'?'Subscribe on YouTube':x.type==='instagram'?'Follow on Instagram':'Follow on '+(x.name||x.type))+' ↗','final-follow-button')).join('')}
 function applyLayout(){const hid=new Set(SITE.layout.hidden);LAYOUT_ITEMS.forEach(it=>document.querySelectorAll(it[2]).forEach(el=>{const off=hid.has(it[0]);el.classList.toggle('kdh-off',off&&!ADMIN);el.classList.toggle('kdh-off-preview',off&&ADMIN)}))}
-function applySettings(){const s=SITE.settings||{};const num=v=>/^\d{10,15}$/.test(String(v||''));
- if(num(s.wa))NV.wa=s.wa;if(num(s.wa2))NV.wa2=s.wa2;if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email||''))NV.email=s.email;
+function applySettings(){const s=SITE.settings||{};const num=v=>/^\d{10,15}$/.test(String(v||''));if(/^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(s.upi||''))NV.upi=s.upi;if(s.upn&&s.upn.length<=40)NV.upn=s.upn;
+ if(num(s.wa))NV.wa=s.wa;if(num(s.wa2))NV.wa2=s.wa2;if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email||''))NV.email=s.email;if(/^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(s.upi||'')){NV.upi=s.upi;const u=$('upiIdDisplay');if(u)u.textContent=s.upi}if(s.upn)NV.upn=s.upn;
  if(s.base==='Tumakuru'||s.base==='Hiriyur'){const ch=NV.base!==s.base||(typeof selectedBaseLocation!=='undefined'&&selectedBaseLocation!==s.base);NV.base=s.base;if(typeof selectedBaseLocation!=='undefined'&&selectedBaseLocation!==s.base){selectedBaseLocation=s.base;if(ch&&typeof calculate==='function'){try{calculate()}catch(e){}}}}}
 /* ---------- booked dates: block the booking form ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -79,6 +79,27 @@ function bookedConflict(){const di=$('date');if(!di||!di.value||!SITE)return fal
 function checkBooked(){const di=$('date');if(!di)return;let m=$('nvBookedMsg');if(!m){m=document.createElement('small');m.id='nvBookedMsg';m.style.cssText='color:#ffb4a2;display:none;font-weight:700';di.parentNode.appendChild(m)}
  const bad=bookedConflict();di.setCustomValidity(bad?'This date is already booked.':'');m.style.display=bad?'block':'none';m.textContent=bad?'⚠ This date is already booked. Please choose another date or contact us.':''}
 ['date','eventTime','duration'].forEach(id=>{const e=$(id);if(e){e.addEventListener('change',checkBooked);e.addEventListener('input',checkBooked)}});
+/* ---------- payment: QR with the exact advance amount + payment proof ---------- */
+let qrLib=null;function loadQr(){return qrLib||(qrLib=new Promise((res,rej)=>{if(window.qrcode)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)}))}
+function advanceNow(){try{const c=calculate();return c&&c.total!=null?Math.ceil(c.total*0.4):null}catch(e){return null}}
+async function showAmountQr(){
+ const adv=advanceNow(),img=document.querySelector('#qrPaymentDetails img'),note=document.querySelector('#qrPaymentDetails p:last-of-type'),id=$('upiIdDisplay');if(id)id.textContent=NV.upi;if(!img||adv==null)return;
+ const uri='upi://pay?'+new URLSearchParams({pa:NV.upi,pn:NV.upn,am:adv.toFixed(2),cu:'INR',tn:'40% booking advance - '+(typeof selectedService!=='undefined'?selectedService:'Event')}).toString();
+ const q=[...document.querySelectorAll('#qrPaymentDetails p')].find(p=>/static payment QR|already contains/.test(p.textContent));
+ try{await loadQr();const qr=qrcode(0,'M');qr.addData(uri);qr.make();img.src=qr.createDataURL(6,10);img.alt='UPI payment QR with the amount '+money(adv);if(q)q.textContent='This QR already contains the amount '+money(adv)+'. Scan it, check the amount and pay.'}
+ catch(e){if(q)q.textContent='Please enter exactly '+money(adv)+' in your UPI app after scanning.'}}
+(function(){const b=$('showPaymentQr');if(b)b.addEventListener('click',showAmountQr);
+ const s=$('sendUtr');if(s)s.addEventListener('click',()=>{const u=($('utrInput').value||'').trim(),m=$('utrMsg');if(!/^[A-Za-z0-9]{8,30}$/.test(u)){m.textContent='Enter the UTR / transaction ID from your UPI app (letters and numbers only).';return}
+  const adv=advanceNow();const body=(typeof bookingText!=='undefined'&&bookingText?bookingText+'\n\n':'')+'PAYMENT DONE: '+(adv!=null?money(adv):'advance')+'\nUTR / Transaction ID: '+u+'\nPlease verify and confirm my booking.';
+  window.open('https://wa.me/'+NV.wa2+'?text='+encodeURIComponent(body),'_blank','noopener,noreferrer');m.textContent='WhatsApp opened. Tap Send. Your booking is confirmed after we verify the payment.'})})();
+/* ---------- scan-to-pay QR with the advance amount already filled in ---------- */
+function upiUri(){let calc;try{calc=calculate()}catch(e){return null}if(!calc||calc.total===null)return null;const adv=Math.ceil(calc.total*0.4);
+ return{adv,uri:'upi://pay?'+new URLSearchParams({pa:NV.upi,pn:NV.upn,am:adv.toFixed(2),cu:'INR',tn:'Advance '+((typeof selectedService!=='undefined'&&selectedService)||'booking').slice(0,30)}).toString()}}
+function showDynamicQr(){const box=$('qrPaymentDetails');if(!box||!window.NVQR)return;const u=upiUri();const img=box.querySelector('img');let cv=$('nvUpiCanvas');
+ if(!u){if(cv)cv.remove();if(img)img.style.display='';return}
+ if(cv)cv.remove();cv=NVQR.canvas(u.uri,320,'M');cv.id='nvUpiCanvas';cv.style.cssText='width:min(100%,320px);height:auto;display:block;margin:12px auto';cv.setAttribute('aria-label','UPI payment QR code with the advance amount');if(img){img.style.display='none';img.parentNode.insertBefore(cv,img)}
+ const q=$('qrAdvanceAmount');if(q)q.textContent=money(u.adv);const note=[...box.querySelectorAll('p')].find(p=>/static payment QR|already filled/.test(p.textContent));if(note)note.textContent='Scan with PhonePe, Google Pay or any UPI app. The amount '+money(u.adv)+' is already filled in — just confirm and pay.'}
+(function(){const b=$('showPaymentQr');if(b)b.addEventListener('click',()=>setTimeout(showDynamicQr,0))})();
 function renderAll(){if(!SITE)return;wrapSelect();checkBooked();applyServices();applyTexts();applySocial();applyLayout();applySettings()}
 /* ---------- admin entry: five taps on the footer line ---------- */
 function openAdmin(){const m=$('adminModal');m.classList.add('open');if(window.KdhAdmin){window.KdhAdmin.show();return}

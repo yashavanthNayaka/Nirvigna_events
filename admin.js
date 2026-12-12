@@ -107,12 +107,16 @@ function renderSettings(){
  <div class="field"><label>WhatsApp number for “WhatsApp for booking” (delivery shoots)</label><input id="s_wa" inputmode="numeric" value="${esc(s.wa||'')}"></div>
  <div class="field"><label>WhatsApp number that receives booking details</label><input id="s_wa2" inputmode="numeric" value="${esc(s.wa2||'')}"></div>
  <div class="field"><label>Email for booking requests</label><input id="s_email" type="email" value="${esc(s.email||'')}" autocapitalize="off"></div>
+ <div class="field"><label>UPI ID for payments (QR and Pay button)</label><input id="s_upi" value="${esc(s.upi||'7204384118@ybl')}" autocapitalize="off"></div>
+ <div class="field"><label>Name shown in the UPI app</label><input id="s_upn" value="${esc(s.upn||'Nirvigna Events')}"></div>
+ <div class="field"><label>Your UPI ID (where customers pay the advance)</label><input id="s_upi" value="${esc(s.upi||'')}" placeholder="name@ybl" autocapitalize="off"></div>
+ <div class="field"><label>Name shown in the UPI app</label><input id="s_upn" value="${esc(s.upn||'')}" placeholder="Nirvigna Events"></div>
  <div class="field"><label>Travel calculation starting point</label><select id="s_base"><option value="Tumakuru" ${s.base!=='Hiriyur'?'selected':''}>Tumakuru</option><option value="Hiriyur" ${s.base==='Hiriyur'?'selected':''}>Hiriyur</option></select></div>
  <div class="adm-inline"><button class="adm-btn primary" id="s_save">Save</button></div></div>`;
  $('s_save').onclick=()=>{const wa=$('s_wa').value.trim(),wa2=$('s_wa2').value.trim(),em=$('s_email').value.trim();
   if(!/^\d{10,15}$/.test(wa)||!/^\d{10,15}$/.test(wa2))return toast('WhatsApp numbers must be 10–15 digits, no spaces or +.','err');
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Enter a valid email address.','err');
-  Object.assign(S.draft.settings,{wa,wa2,email:em,base:$('s_base').value});touch();toast('Saved in the editor. Press <b>Publish</b> to apply.','ok')}}
+  const upi=$('s_upi').value.trim(),upn=$('s_upn').value.trim();if(!/^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(upi))return toast('Enter a valid UPI ID, for example name@ybl','err');if(!upn||upn.length>40)return toast('Enter the name (up to 40 characters).','err');Object.assign(S.draft.settings,{wa,wa2,email:em,upi,upn,base:$('s_base').value});touch();toast('Saved in the editor. Press <b>Publish</b> to apply.','ok')}}
 /* ================= publish tab ================= */
 function renderPublish(){
  const b=S.backups;
@@ -146,37 +150,89 @@ function renderBooked(){
  $('admBody').onclick=e=>{const r=e.target.closest('[data-bd]');if(r){S.draft.booked=S.draft.booked.filter(x=>x.id!==r.dataset.bd);touch();renderBooked()}else if(e.target.id==='bk_clean'){S.draft.booked=S.draft.booked.filter(x=>x.date>=todayIso());touch();renderBooked()}}}
 function nextDay(iso){const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 /* ================= bookings register (PRIVATE: stored only in this browser) ================= */
-const BKEY='nvBookingsRegister',BSTAT=['Enquiry','Confirmed','Completed','Cancelled'];
+const BKEY='nvBookingsRegister',BSTAT=['Enquiry','Confirmed','Completed','Cancelled'],PSTAT=['Payment pending','Advance received','Fully paid'];
 const bkLoad=()=>{try{const a=JSON.parse(localStorage.getItem(BKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const bkSave=a=>{try{localStorage.setItem(BKEY,JSON.stringify(a));return true}catch(e){toast('Could not save in this browser (storage full or blocked).','err');return false}};
 function renderBookings(){
  const a=bkLoad().sort((x,y)=>(x.date||'').localeCompare(y.date||''));
  $('admBody').innerHTML=`<div class="adm-card"><h3>📒 Bookings register</h3><p class="adm-help"><b>Private.</b> Customer names and phone numbers are kept only in this browser on this phone/computer. They are <b>not</b> put on GitHub or the website, because your repository can be public. Use “Download” regularly as your backup.</p>
  <div class="adm-inline"><button class="adm-btn primary" id="rb_new">➕ Add booking</button><button class="adm-btn" id="rb_csv">⬇ Download (CSV)</button><button class="adm-btn" id="rb_json">⬇ Backup (JSON)</button><label class="adm-btn" style="cursor:pointer">⬆ Restore backup<input id="rb_imp" type="file" accept=".json,application/json" hidden></label></div>
- <div class="adm-list" style="margin-top:12px">${a.map(x=>`<div class="adm-row"><div><b>${esc(x.date||'no date')} · ${esc(x.name||'—')}</b><small>${esc(x.service||'')} · ${esc(x.timing||'')} · ${esc(x.status||'')}${x.amount?' · ₹'+esc(x.amount):''}${x.phone?' · '+esc(x.phone):''}</small></div><div class="acts"><button class="adm-btn" data-re="${esc(x.id)}">Edit</button></div></div>`).join('')||'<p class="adm-help">No bookings recorded yet.</p>'}</div></div><div id="formHost"></div>`;
+ <div class="adm-list" style="margin-top:12px">${a.map(x=>`<div class="adm-row"><div><b>${esc(x.date||'no date')} · ${esc(x.name||'—')}</b><small>${esc(x.service||'')} · ${esc(x.timing||'')} · ${esc(x.status||'')}${(x.total||x.amount)?' · ₹'+esc(x.total||x.amount):''}${x.advance?' (adv ₹'+esc(x.advance)+')':''}${x.pay?' · 💰 '+esc(x.pay):''}${x.phone?' · '+esc(x.phone):''}</small></div><div class="acts"><button class="adm-btn" data-re="${esc(x.id)}">Edit</button></div></div>`).join('')||'<p class="adm-help">No bookings recorded yet.</p>'}</div></div><div id="formHost"></div>`;
  $('rb_new').onclick=()=>bookingForm(null);
- $('rb_csv').onclick=()=>dl('bookings-'+todayIso()+'.csv','text/csv;charset=utf-8','\ufeff'+['Date,Timing,Service,Name,Phone,Place,Amount,Status,Note'].concat(a.map(x=>[x.date,x.timing,x.service,x.name,x.phone,x.place,x.amount,x.status,x.note].map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(','))).join('\n'));
+ $('rb_csv').onclick=()=>dl('bookings-'+todayIso()+'.csv','text/csv;charset=utf-8','\ufeff'+['Date,Timing,Service,Name,Phone,Place,Amount,Status,Payment,UTR,Note'].concat(a.map(x=>[x.date,x.timing,x.service,x.name,x.phone,x.place,x.amount,x.status,x.pay,x.utr,x.note].map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(','))).join('\n'));
  $('rb_json').onclick=()=>dl('bookings-backup-'+todayIso()+'.json','application/json',JSON.stringify(a,null,1));
  $('rb_imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j))throw 0;if(!confirm('Replace the register on this device with '+j.length+' bookings from the file?'))return;if(bkSave(j.map(x=>({...x,id:x.id||uid()}))))renderBookings()}catch(er){toast('That file is not a bookings backup.','err')}};
  $('admBody').onclick=e=>{const r=e.target.closest('[data-re]');if(r)bookingForm(r.dataset.re)}}
 function dl(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
 function bookingForm(id){
- const all=bkLoad(),cur=id?all.find(x=>x.id===id):null,x=cur||{id:uid(),date:'',timing:'Morning',service:'',name:'',phone:'',place:'',amount:'',status:'Confirmed',note:''};
+ const all=bkLoad(),cur=id?all.find(x=>x.id===id):null,x=cur||{id:uid(),no:'',date:'',timing:'Morning',service:'',name:'',phone:'',place:'',total:'',advance:'',utr:'',amount:'',status:'Confirmed',note:''};
+ const tot0=x.total||x.amount||'';
  $('formHost').innerHTML=`<div class="adm-card" id="theForm"><h3>${cur?'✏️ Edit booking':'＋ New booking'}</h3>
  <div class="form-row"><div class="field"><label>Customer name</label><input id="r_name" value="${esc(x.name)}"></div><div class="field"><label>Phone</label><input id="r_phone" inputmode="tel" value="${esc(x.phone)}"></div></div>
  <div class="form-row"><div class="field"><label>Event date</label><input id="r_date" type="date" value="${esc(x.date)}"></div><div class="field"><label>Timing</label><select id="r_tm">${['Morning','Evening','Full day'].map(o=>`<option ${x.timing===o?'selected':''}>${o}</option>`).join('')}</select></div></div>
- <div class="form-row"><div class="field"><label>Service</label><select id="r_svc"><option value="">—</option>${S.draft.services.map(s=>`<option value="${esc(s.name)}" ${x.service===s.name?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div><div class="field"><label>Amount (₹)</label><input id="r_amt" inputmode="numeric" value="${esc(x.amount)}"></div></div>
- <div class="form-row"><div class="field"><label>Place / village</label><input id="r_place" value="${esc(x.place)}"></div><div class="field"><label>Status</label><select id="r_st">${BSTAT.map(o=>`<option ${x.status===o?'selected':''}>${o}</option>`).join('')}</select></div></div>
+ <div class="form-row"><div class="field"><label>Service</label><select id="r_svc"><option value="">—</option>${S.draft.services.map(s=>`<option value="${esc(s.name)}" ${x.service===s.name?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div><div class="field"><label>Place / village</label><input id="r_place" value="${esc(x.place)}"></div></div>
+ <div class="form-row"><div class="field"><label>Booking total (₹)</label><input id="r_tot" inputmode="numeric" value="${esc(tot0)}"></div><div class="field"><label>Advance received (₹) <small class="adm-help">40% is suggested</small></label><input id="r_adv" inputmode="numeric" value="${esc(x.advance)}"></div></div>
+ <div class="form-row"><div class="field"><label>UTR / transaction ID</label><input id="r_utr" value="${esc(x.utr||'')}" autocapitalize="characters"></div><div class="field"><label>Status</label><select id="r_st">${BSTAT.map(o=>`<option ${x.status===o?'selected':''}>${o}</option>`).join('')}</select></div></div>
  <div class="field"><label>Note</label><textarea id="r_note">${esc(x.note)}</textarea></div>
  <label class="chk"><input type="checkbox" id="r_block" ${cur?'':'checked'}> <span>Also block this date on the website (publishes only the date)</span></label>
+ <div class="adm-card" style="background:#1a1322"><h3>🧾 Thank-you & bill card</h3><p class="adm-help">The website cannot check payments by itself. Check the money in your own bank / PhonePe app first, then tick below. The card is made only after you confirm.</p>
+ <label class="chk"><input type="checkbox" id="r_ver" ${x.verified?'checked':''}> <span>✔ I checked in my bank app: the advance and the UTR are correct</span></label>
+ <div class="adm-inline" style="margin-top:8px"><button class="adm-btn primary" id="r_card">🧾 Create thank-you card</button></div></div>
  <div class="adm-inline" style="margin-top:12px"><button class="adm-btn primary" id="r_save">Save</button><button class="adm-btn" id="r_cancel">Cancel</button>${cur?'<button class="adm-btn danger" id="r_del">Delete</button>':''}</div></div>`;
  $('r_cancel').onclick=()=>{$('formHost').innerHTML=''};
+ $('r_tot').oninput=()=>{const t=+$('r_tot').value;if(t>0&&!$('r_adv').dataset.touched)$('r_adv').value=Math.ceil(t*0.4)};$('r_adv').oninput=()=>{$('r_adv').dataset.touched=1};
  const d=$('r_del');if(d)d.onclick=()=>{if(!confirm('Delete this booking record?'))return;if(bkSave(all.filter(y=>y.id!==x.id)))renderBookings()};
- $('r_save').onclick=()=>{const o={id:x.id,name:$('r_name').value.trim(),phone:$('r_phone').value.trim(),date:$('r_date').value,timing:$('r_tm').value,service:$('r_svc').value,amount:$('r_amt').value.trim(),place:$('r_place').value.trim(),status:$('r_st').value,note:$('r_note').value.trim()};
-  if(!o.name&&!o.phone)return toast('Enter a name or phone.','err');if(!o.date)return toast('Choose the event date.','err');
-  const list=cur?all.map(y=>y.id===x.id?o:y):all.concat(o);if(!bkSave(list))return;
+ function commit(){const o={id:x.id,no:x.no||'',name:$('r_name').value.trim(),phone:$('r_phone').value.trim(),date:$('r_date').value,timing:$('r_tm').value,service:$('r_svc').value,total:$('r_tot').value.trim(),advance:$('r_adv').value.trim(),utr:$('r_utr').value.trim(),verified:$('r_ver').checked,place:$('r_place').value.trim(),status:$('r_st').value,note:$('r_note').value.trim()};
+  if(!o.name&&!o.phone){toast('Enter a name or phone.','err');return null}if(!o.date){toast('Choose the event date.','err');return null}
+  if(o.total&&!(+o.total>=0)||o.advance&&!(+o.advance>=0)){toast('Amounts must be numbers.','err');return null}
+  if(!o.no){const nums=all.map(y=>parseInt(String(y.no||'').replace(/\D/g,''))||0);o.no='NE-'+String(Math.max(0,...nums)+1).padStart(4,'0')}
+  const list=cur||all.some(y=>y.id===o.id)?all.map(y=>y.id===o.id?o:y):all.concat(o);if(!bkSave(list))return null;
   if($('r_block').checked&&o.status!=='Cancelled'){const key=(S.draft.services.find(s=>s.name===o.service)||{}).key||'';const tm=o.timing==='Full day'?'':o.timing;if(!S.draft.booked.some(b=>b.date===o.date&&b.service===key&&b.timing===tm)){S.draft.booked.push({id:uid(),date:o.date,service:key,timing:tm});touch()}}
-  renderBookings();toast('Saved on this device.'+($('r_block')?'':'' ),'ok')}}
+  return o}
+ $('r_save').onclick=()=>{if(commit()){renderBookings();toast('Saved on this device.','ok')}};
+ $('r_card').onclick=()=>{const o=commit();if(!o)return;if(!o.verified)return toast('Tick “I checked in my bank app” first. The card must not be made for an unchecked payment.','err');if(!(+o.advance>0)||!o.utr)return toast('Enter the advance amount and the UTR / transaction ID.','err');showCard(o)}}
+/* ================= thank-you & bill card (PNG) ================= */
+function fmtPhone(n){n=String(n||'');return /^91\d{10}$/.test(n)?'+91 '+n.slice(2,7)+' '+n.slice(7):'+'+n}
+const inr=v=>'₹'+Math.round(Number(v)||0).toLocaleString('en-IN');
+function fmtDate(iso){const d=new Date(iso+'T00:00:00');return isNaN(d)?iso:d.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}
+function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function buildCard(o){
+ const W=1080,H=1720,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+ const gold='#e7bd73',gold2='#ffe4a8',txt='#fbf7ff',muted='#b8adbf';
+ const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#2d1c37');g.addColorStop(1,'#0d0a12');c.fillStyle=g;c.fillRect(0,0,W,H);
+ c.strokeStyle=gold;c.lineWidth=4;roundRect(c,24,24,W-48,H-48,36);c.stroke();c.strokeStyle='rgba(231,189,115,.35)';c.lineWidth=2;roundRect(c,44,44,W-88,H-88,28);c.stroke();
+ c.textAlign='center';c.fillStyle=gold;c.font='700 26px sans-serif';c.fillText('✦  YASHAVANTH OFFICIAL × NIRVIGNA EVENTS  ✦',W/2,120);
+ c.fillStyle=gold2;c.font='800 92px serif';c.fillText('Thank You!',W/2,240);
+ c.fillStyle=txt;c.font='400 34px sans-serif';c.fillText('Your booking is confirmed. Advance payment received.',W/2,300);
+ // bill box
+ const bx=90,bw=W-180;let y=350;c.fillStyle='rgba(255,255,255,.05)';roundRect(c,bx,y,bw,640,24);c.fill();c.strokeStyle='rgba(231,189,115,.4)';c.lineWidth=2;roundRect(c,bx,y,bw,640,24);c.stroke();
+ c.textAlign='left';c.fillStyle=gold;c.font='800 30px sans-serif';c.fillText('BILL / RECEIPT',bx+36,y+56);c.textAlign='right';c.fillStyle=muted;c.font='400 26px sans-serif';c.fillText('No. '+(o.no||'—'),bx+bw-36,y+56);
+ const rows=[['Customer',o.name||'—'],['Service',o.service||'—'],['Event date',fmtDate(o.date)+(o.timing?' · '+o.timing:'')],['Place',o.place||'—'],['Phone',o.phone||'—']];
+ let ry=y+110;rows.forEach(r=>{c.textAlign='left';c.fillStyle=muted;c.font='400 26px sans-serif';c.fillText(r[0],bx+36,ry);c.textAlign='right';c.fillStyle=txt;c.font='600 28px sans-serif';let t=r[1];while(c.measureText(t).width>bw-300&&t.length>4)t=t.slice(0,-2);if(t!==r[1])t+='…';c.fillText(t,bx+bw-36,ry);ry+=54});
+ ry+=6;c.strokeStyle='rgba(231,189,115,.35)';c.beginPath();c.moveTo(bx+36,ry-26);c.lineTo(bx+bw-36,ry-26);c.stroke();
+ const tot=+o.total||0,adv=+o.advance||0,bal=Math.max(0,tot-adv);
+ const money=[['Booking total',tot?inr(tot):'To be confirmed',0],['Advance paid',inr(adv),1],['Balance due',tot?inr(bal):'To be confirmed',0]];
+ money.forEach(r=>{c.textAlign='left';c.fillStyle=r[2]?gold2:muted;c.font=(r[2]?'700':'400')+' 28px sans-serif';c.fillText(r[0],bx+36,ry+10);c.textAlign='right';c.fillStyle=r[2]?gold2:txt;c.font='700 32px sans-serif';c.fillText(r[1],bx+bw-36,ry+10);ry+=56});
+ c.textAlign='left';c.fillStyle=muted;c.font='400 24px sans-serif';c.fillText('UTR / transaction ID: '+(o.utr||'—'),bx+36,ry+14);
+ c.textAlign='right';c.fillStyle='#8fe3a8';c.font='700 24px sans-serif';c.fillText('✔ Payment verified',bx+bw-36,ry+14);
+ // contact
+ y=1030;c.textAlign='center';c.fillStyle=gold;c.font='800 30px sans-serif';c.fillText('CONTACT US',W/2,y);
+ const st=S.draft.settings||{};c.fillStyle=txt;c.font='600 34px sans-serif';c.fillText('📞 WhatsApp  '+fmtPhone(st.wa||'919113229976'),W/2,y+56);c.fillStyle=muted;c.font='400 28px sans-serif';c.fillText('✉ '+(st.email||''),W/2,y+102);
+ // social QR codes
+ const soc=(S.draft.social||[]).filter(z=>K.httpsUrl(z.url));const pick=t=>soc.find(z=>z.type===t),list=[pick('instagram'),pick('youtube')].filter(Boolean);
+ const qy=1190,qs=300;c.fillStyle=gold;c.font='800 30px sans-serif';c.textAlign='center';c.fillText('FOLLOW US — SCAN THE QR',W/2,qy);
+ const n=list.length||1;list.forEach((z,i)=>{const cx=W/2+(i-(n-1)/2)*400,qc=window.NVQR.canvas(z.url,qs,'M');c.fillStyle='#fff';roundRect(c,cx-qs/2-14,qy+24,qs+28,qs+28,18);c.fill();c.drawImage(qc,cx-qs/2,qy+38,qs,qs);c.fillStyle=gold2;c.font='700 30px sans-serif';c.textAlign='center';c.fillText((z.type==='youtube'?'▶ YouTube':z.type==='instagram'?'◎ Instagram':z.name||'Follow'),cx,qy+qs+98);c.fillStyle=muted;c.font='400 24px sans-serif';c.fillText(z.handle||'',cx,qy+qs+134)});
+ c.fillStyle=muted;c.font='italic 400 26px serif';c.textAlign='center';c.fillText('Made for moments worth remembering ✦',W/2,H-84);
+ return cv}
+function showCard(o){
+ if(!window.NVQR){return toast('QR tools not loaded. Refresh the page and try again.','err')}
+ const cv=buildCard(o);const old=$('cardBox');if(old)old.remove();
+ const box=document.createElement('div');box.id='cardBox';box.className='adm-card';box.innerHTML='<h3>🧾 Thank-you & bill card</h3><p class="adm-help">Press and hold the picture to save, or use the buttons. Send it to your customer on WhatsApp.</p><img id="cardImg" alt="Thank-you card" style="width:100%;max-width:420px;display:block;margin:10px auto;border-radius:14px"><div class="adm-inline" style="justify-content:center"><button class="adm-btn primary" id="cd_dl">⬇ Download PNG</button><button class="adm-btn" id="cd_sh">📤 Share</button></div>';
+ $('formHost').appendChild(box);
+ cv.toBlob(b=>{const url=URL.createObjectURL(b);$('cardImg').src=url;const name='thank-you-'+(o.no||'card')+'.png';
+  $('cd_dl').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=name;a.click()};
+  $('cd_sh').onclick=async()=>{try{const f=new File([b],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Thank you — Nirvigna Events'});else toast('Sharing is not supported here. Use Download, then send the picture on WhatsApp.','warn')}catch(e){}}},'image/png');
+ box.scrollIntoView({block:'start'})}
 /* ================= shell ================= */
 const TABS=[['services','🛎️ Services'],['booked','📆 Booked Dates'],['bookings','📒 Bookings'],['home','🔗 Home & Social'],['layout','🧩 Layout & Buttons'],['settings','📞 Contact & Travel'],['publish','☁️ Publish & Backup']];
 function renderPanel(){
