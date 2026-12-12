@@ -1,0 +1,117 @@
+{
+ "meta": {
+  "version": "1.0",
+  "revision": "20261212-023838-h17ukm2pi2",
+  "updatedAt": "2026-12-12T02:38:39.770Z"
+ },
+ "services": [
+  {
+   "key": "Lakshmi Alankara",
+   "name": "Lakshmi Alankara",
+   "icon": "🪷",
+   "desc": "Traditional Lakshmi Alankara service for your special occasion.",
+   "price": 2999,
+   "note": "",
+   "photos": [],
+   "videos": [],
+   "hidden": false,
+   "builtin": true,
+   "delivery": false
+  },
+  {
+   "key": "Ombale Pooje Lakshmi Alankara",
+   "name": "Ombale Pooje Lakshmi Alankara",
+   "icon": "🪔",
+   "desc": "Traditional alankara service for Ombale Pooje events.",
+   "price": 2499,
+   "note": "",
+   "photos": [],
+   "videos": [],
+   "hidden": false,
+   "builtin": true,
+   "delivery": false
+  },
+  {
+   "key": "Gruhapravesha Lakshmi Narayana Alankara",
+   "name": "Gruhapravesha Lakshmi Narayana Alankara",
+   "icon": "🏡",
+   "desc": "Alankara service for Gruhapravesha and traditional occasions.",
+   "price": 0,
+   "note": "",
+   "photos": [],
+   "videos": [],
+   "hidden": false,
+   "builtin": true,
+   "delivery": false
+  },
+  {
+   "key": "Kitchen Decor",
+   "name": "Kitchen Decor",
+   "icon": "🌼",
+   "desc": "Decor services for your special event and home celebration.",
+   "price": 4999,
+   "note": "",
+   "photos": [],
+   "videos": [],
+   "hidden": false,
+   "builtin": true,
+   "delivery": false
+  },
+  {
+   "key": "Car Delivery Shoot",
+   "name": "Car Delivery Shoot",
+   "icon": "🚘",
+   "desc": "Photo and video coverage for your new car delivery.",
+   "price": 0,
+   "note": "",
+   "photos": [],
+   "videos": [],
+   "hidden": false,
+   "builtin": true,
+   "delivery": true
+  },
+  {
+   "key": "Bike Delivery Shoot",
+   "name": "Bike Delivery Shoot",
+   "icon": "🏍️",
+   "desc": "Photo and video coverage for your new bike delivery.",
+   "price": 0,
+   "note": "",
+   "photos": [],
+   "videos": [],
+   "hidden": false,
+   "builtin": true,
+   "delivery": true
+  }
+ ],
+ "settings": {
+  "base": "Hiriyur",
+  "wa": "919113229976",
+  "wa2": "917204384118",
+  "email": "Yashavanthnayaka357@gmail.com"
+ },
+ "texts": {
+  "bannerMain": "YOUR MOMENT. OUR CRAFT.",
+  "bannerSub": "CREATOR • ALANKARA • EVENTS",
+  "thanks": "Thank you for visiting Yashavanth Official × Nirvigna Events ❤️",
+  "caption": "Follow us for new videos, event updates and creative work."
+ },
+ "social": [
+  {
+   "type": "instagram",
+   "name": "Instagram",
+   "handle": "@yashavanth.official",
+   "url": "https://www.instagram.com/yashavanth.official/"
+  },
+  {
+   "type": "youtube",
+   "name": "YouTube",
+   "handle": "@Mr_YASHU_DAIRIES",
+   "url": "https://www.youtube.com/@Mr_YASHU_DAIRIES"
+  }
+ ],
+ "layout": {
+  "hidden": []
+ },
+ "booked": []
+}
