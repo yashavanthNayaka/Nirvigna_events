@@ -175,14 +175,12 @@ function bookingForm(id){
  <div class="form-row"><div class="field"><label>UTR / transaction ID</label><input id="r_utr" value="${esc(x.utr||'')}" autocapitalize="characters"></div><div class="field"><label>Status</label><select id="r_st">${BSTAT.map(o=>`<option ${x.status===o?'selected':''}>${o}</option>`).join('')}</select></div></div>
  <div class="field"><label>Note</label><textarea id="r_note">${esc(x.note)}</textarea></div>
  <label class="chk"><input type="checkbox" id="r_block" ${cur?'':'checked'}> <span>Also block this date on the website (publishes only the date)</span></label>
- <div class="adm-card" style="background:#1a1322"><h3>🧾 Thank-you & bill card</h3><p class="adm-help">The website cannot check payments by itself. Check the money in your own bank / PhonePe app first, then tick below. The card is made only after you confirm.</p>
- <label class="chk"><input type="checkbox" id="r_ver" ${x.verified?'checked':''}> <span>✔ I checked in my bank app: the advance and the UTR are correct</span></label>
- <div class="adm-inline" style="margin-top:8px"><button class="adm-btn primary" id="r_card">🧾 Create thank-you card</button></div></div>
+ <div class="adm-card" style="background:#1a1322"><h3>🧾 E-bill receipt (picture)</h3><p class="adm-help">Makes a receipt picture with the bill, your contact and Instagram / YouTube QR codes. Send it to the customer on WhatsApp.</p><div class="adm-inline"><button class="adm-btn primary" id="r_card">🧾 Create e-bill receipt</button></div></div>
  <div class="adm-inline" style="margin-top:12px"><button class="adm-btn primary" id="r_save">Save</button><button class="adm-btn" id="r_cancel">Cancel</button>${cur?'<button class="adm-btn danger" id="r_del">Delete</button>':''}</div></div>`;
  $('r_cancel').onclick=()=>{$('formHost').innerHTML=''};
  $('r_tot').oninput=()=>{const t=+$('r_tot').value;if(t>0&&!$('r_adv').dataset.touched)$('r_adv').value=Math.ceil(t*0.4)};$('r_adv').oninput=()=>{$('r_adv').dataset.touched=1};
  const d=$('r_del');if(d)d.onclick=()=>{if(!confirm('Delete this booking record?'))return;if(bkSave(all.filter(y=>y.id!==x.id)))renderBookings()};
- function commit(){const o={id:x.id,no:x.no||'',name:$('r_name').value.trim(),phone:$('r_phone').value.trim(),date:$('r_date').value,timing:$('r_tm').value,service:$('r_svc').value,total:$('r_tot').value.trim(),advance:$('r_adv').value.trim(),utr:$('r_utr').value.trim(),verified:$('r_ver').checked,place:$('r_place').value.trim(),status:$('r_st').value,note:$('r_note').value.trim()};
+ function commit(){const o={id:x.id,no:x.no||'',name:$('r_name').value.trim(),phone:$('r_phone').value.trim(),date:$('r_date').value,timing:$('r_tm').value,service:$('r_svc').value,total:$('r_tot').value.trim(),advance:$('r_adv').value.trim(),utr:$('r_utr').value.trim(),place:$('r_place').value.trim(),status:$('r_st').value,note:$('r_note').value.trim()};
   if(!o.name&&!o.phone){toast('Enter a name or phone.','err');return null}if(!o.date){toast('Choose the event date.','err');return null}
   if(o.total&&!(+o.total>=0)||o.advance&&!(+o.advance>=0)){toast('Amounts must be numbers.','err');return null}
   if(!o.no){const nums=all.map(y=>parseInt(String(y.no||'').replace(/\D/g,''))||0);o.no='NE-'+String(Math.max(0,...nums)+1).padStart(4,'0')}
@@ -190,46 +188,14 @@ function bookingForm(id){
   if($('r_block').checked&&o.status!=='Cancelled'){const key=(S.draft.services.find(s=>s.name===o.service)||{}).key||'';const tm=o.timing==='Full day'?'':o.timing;if(!S.draft.booked.some(b=>b.date===o.date&&b.service===key&&b.timing===tm)){S.draft.booked.push({id:uid(),date:o.date,service:key,timing:tm});touch()}}
   return o}
  $('r_save').onclick=()=>{if(commit()){renderBookings();toast('Saved on this device.','ok')}};
- $('r_card').onclick=()=>{const o=commit();if(!o)return;if(!o.verified)return toast('Tick “I checked in my bank app” first. The card must not be made for an unchecked payment.','err');if(!(+o.advance>0)||!o.utr)return toast('Enter the advance amount and the UTR / transaction ID.','err');showCard(o)}}
+ $('r_card').onclick=()=>{const o=commit();if(!o)return;showCard(o)}}
 /* ================= thank-you & bill card (PNG) ================= */
-function fmtPhone(n){n=String(n||'');return /^91\d{10}$/.test(n)?'+91 '+n.slice(2,7)+' '+n.slice(7):'+'+n}
-const inr=v=>'₹'+Math.round(Number(v)||0).toLocaleString('en-IN');
-function fmtDate(iso){const d=new Date(iso+'T00:00:00');return isNaN(d)?iso:d.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}
-function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
-function buildCard(o){
- const W=1080,H=1720,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
- const gold='#e7bd73',gold2='#ffe4a8',txt='#fbf7ff',muted='#b8adbf';
- const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#2d1c37');g.addColorStop(1,'#0d0a12');c.fillStyle=g;c.fillRect(0,0,W,H);
- c.strokeStyle=gold;c.lineWidth=4;roundRect(c,24,24,W-48,H-48,36);c.stroke();c.strokeStyle='rgba(231,189,115,.35)';c.lineWidth=2;roundRect(c,44,44,W-88,H-88,28);c.stroke();
- c.textAlign='center';c.fillStyle=gold;c.font='700 26px sans-serif';c.fillText('✦  YASHAVANTH OFFICIAL × NIRVIGNA EVENTS  ✦',W/2,120);
- c.fillStyle=gold2;c.font='800 92px serif';c.fillText('Thank You!',W/2,240);
- c.fillStyle=txt;c.font='400 34px sans-serif';c.fillText('Your booking is confirmed. Advance payment received.',W/2,300);
- // bill box
- const bx=90,bw=W-180;let y=350;c.fillStyle='rgba(255,255,255,.05)';roundRect(c,bx,y,bw,640,24);c.fill();c.strokeStyle='rgba(231,189,115,.4)';c.lineWidth=2;roundRect(c,bx,y,bw,640,24);c.stroke();
- c.textAlign='left';c.fillStyle=gold;c.font='800 30px sans-serif';c.fillText('BILL / RECEIPT',bx+36,y+56);c.textAlign='right';c.fillStyle=muted;c.font='400 26px sans-serif';c.fillText('No. '+(o.no||'—'),bx+bw-36,y+56);
- const rows=[['Customer',o.name||'—'],['Service',o.service||'—'],['Event date',fmtDate(o.date)+(o.timing?' · '+o.timing:'')],['Place',o.place||'—'],['Phone',o.phone||'—']];
- let ry=y+110;rows.forEach(r=>{c.textAlign='left';c.fillStyle=muted;c.font='400 26px sans-serif';c.fillText(r[0],bx+36,ry);c.textAlign='right';c.fillStyle=txt;c.font='600 28px sans-serif';let t=r[1];while(c.measureText(t).width>bw-300&&t.length>4)t=t.slice(0,-2);if(t!==r[1])t+='…';c.fillText(t,bx+bw-36,ry);ry+=54});
- ry+=6;c.strokeStyle='rgba(231,189,115,.35)';c.beginPath();c.moveTo(bx+36,ry-26);c.lineTo(bx+bw-36,ry-26);c.stroke();
- const tot=+o.total||0,adv=+o.advance||0,bal=Math.max(0,tot-adv);
- const money=[['Booking total',tot?inr(tot):'To be confirmed',0],['Advance paid',inr(adv),1],['Balance due',tot?inr(bal):'To be confirmed',0]];
- money.forEach(r=>{c.textAlign='left';c.fillStyle=r[2]?gold2:muted;c.font=(r[2]?'700':'400')+' 28px sans-serif';c.fillText(r[0],bx+36,ry+10);c.textAlign='right';c.fillStyle=r[2]?gold2:txt;c.font='700 32px sans-serif';c.fillText(r[1],bx+bw-36,ry+10);ry+=56});
- c.textAlign='left';c.fillStyle=muted;c.font='400 24px sans-serif';c.fillText('UTR / transaction ID: '+(o.utr||'—'),bx+36,ry+14);
- c.textAlign='right';c.fillStyle='#8fe3a8';c.font='700 24px sans-serif';c.fillText('✔ Payment verified',bx+bw-36,ry+14);
- // contact
- y=1030;c.textAlign='center';c.fillStyle=gold;c.font='800 30px sans-serif';c.fillText('CONTACT US',W/2,y);
- const st=S.draft.settings||{};c.fillStyle=txt;c.font='600 34px sans-serif';c.fillText('📞 WhatsApp  '+fmtPhone(st.wa||'919113229976'),W/2,y+56);c.fillStyle=muted;c.font='400 28px sans-serif';c.fillText('✉ '+(st.email||''),W/2,y+102);
- // social QR codes
- const soc=(S.draft.social||[]).filter(z=>K.httpsUrl(z.url));const pick=t=>soc.find(z=>z.type===t),list=[pick('instagram'),pick('youtube')].filter(Boolean);
- const qy=1190,qs=300;c.fillStyle=gold;c.font='800 30px sans-serif';c.textAlign='center';c.fillText('FOLLOW US — SCAN THE QR',W/2,qy);
- const n=list.length||1;list.forEach((z,i)=>{const cx=W/2+(i-(n-1)/2)*400,qc=window.NVQR.canvas(z.url,qs,'M');c.fillStyle='#fff';roundRect(c,cx-qs/2-14,qy+24,qs+28,qs+28,18);c.fill();c.drawImage(qc,cx-qs/2,qy+38,qs,qs);c.fillStyle=gold2;c.font='700 30px sans-serif';c.textAlign='center';c.fillText((z.type==='youtube'?'▶ YouTube':z.type==='instagram'?'◎ Instagram':z.name||'Follow'),cx,qy+qs+98);c.fillStyle=muted;c.font='400 24px sans-serif';c.fillText(z.handle||'',cx,qy+qs+134)});
- c.fillStyle=muted;c.font='italic 400 26px serif';c.textAlign='center';c.fillText('Made for moments worth remembering ✦',W/2,H-84);
- return cv}
 function showCard(o){
  if(!window.NVQR){return toast('QR tools not loaded. Refresh the page and try again.','err')}
- const cv=buildCard(o);const old=$('cardBox');if(old)old.remove();
- const box=document.createElement('div');box.id='cardBox';box.className='adm-card';box.innerHTML='<h3>🧾 Thank-you & bill card</h3><p class="adm-help">Press and hold the picture to save, or use the buttons. Send it to your customer on WhatsApp.</p><img id="cardImg" alt="Thank-you card" style="width:100%;max-width:420px;display:block;margin:10px auto;border-radius:14px"><div class="adm-inline" style="justify-content:center"><button class="adm-btn primary" id="cd_dl">⬇ Download PNG</button><button class="adm-btn" id="cd_sh">📤 Share</button></div>';
+ const cv=K.buildReceipt(o,{adminSide:true});const old=$('cardBox');if(old)old.remove();
+ const box=document.createElement('div');box.id='cardBox';box.className='adm-card';box.innerHTML='<h3>🧾 E-bill receipt</h3><p class="adm-help">Press and hold the picture to save, or use the buttons. Send it to your customer on WhatsApp.</p><img id="cardImg" alt="Thank-you card" style="width:100%;max-width:420px;display:block;margin:10px auto;border-radius:14px"><div class="adm-inline" style="justify-content:center"><button class="adm-btn primary" id="cd_dl">⬇ Download PNG</button><button class="adm-btn" id="cd_sh">📤 Share</button></div>';
  $('formHost').appendChild(box);
- cv.toBlob(b=>{const url=URL.createObjectURL(b);$('cardImg').src=url;const name='thank-you-'+(o.no||'card')+'.png';
+ cv.toBlob(b=>{const url=URL.createObjectURL(b);$('cardImg').src=url;const name='receipt-'+(o.no||'card')+'.png';
   $('cd_dl').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=name;a.click()};
   $('cd_sh').onclick=async()=>{try{const f=new File([b],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Thank you — Nirvigna Events'});else toast('Sharing is not supported here. Use Download, then send the picture on WhatsApp.','warn')}catch(e){}}},'image/png');
  box.scrollIntoView({block:'start'})}
