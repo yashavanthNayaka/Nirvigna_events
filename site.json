@@ -1,16 +1,16 @@
 {
  "meta": {
   "version": "1.0",
-  "revision": "20261211-133622-cwkjhl4oyr",
-  "updatedAt": "2026-12-11T13:36:23.139Z"
+  "revision": "20261212-023838-h17ukm2pi2",
+  "updatedAt": "2026-12-12T02:38:39.770Z"
  },
  "services": [
   {
    "key": "Lakshmi Alankara",
    "name": "Lakshmi Alankara",
-   "icon": "🌺",
+   "icon": "🪷",
    "desc": "Traditional Lakshmi Alankara service for your special occasion.",
-   "price": 100,
+   "price": 2999,
    "note": "",
    "photos": [],
    "videos": [],
@@ -23,7 +23,7 @@
    "name": "Ombale Pooje Lakshmi Alankara",
    "icon": "🪔",
    "desc": "Traditional alankara service for Ombale Pooje events.",
-   "price": 3499,
+   "price": 2499,
    "note": "",
    "photos": [],
    "videos": [],
@@ -36,7 +36,7 @@
    "name": "Gruhapravesha Lakshmi Narayana Alankara",
    "icon": "🏡",
    "desc": "Alankara service for Gruhapravesha and traditional occasions.",
-   "price": 14999,
+   "price": 0,
    "note": "",
    "photos": [],
    "videos": [],
@@ -49,7 +49,7 @@
    "name": "Kitchen Decor",
    "icon": "🌼",
    "desc": "Decor services for your special event and home celebration.",
-   "price": 5999,
+   "price": 4999,
    "note": "",
    "photos": [],
    "videos": [],
