@@ -1,8 +1,8 @@
 {
  "meta": {
   "version": "1.0",
-  "revision": "20261218-023524-9kgd7klv4q",
-  "updatedAt": "2026-12-18T02:35:35.258Z"
+  "revision": "20261218-025916-r6swbygcvp",
+  "updatedAt": "2026-12-18T02:59:17.941Z"
  },
  "services": [
   {
@@ -25,10 +25,7 @@
    "desc": "Traditional alankara service for Ombale Pooje events.",
    "price": 2499,
    "note": "",
-   "photos": [
-    "uploads/services/20261218-080516-dr4ek5lgtf.jpg",
-    "uploads/services/20261218-080517-qe6xtylh4z.jpg"
-   ],
+   "photos": [],
    "videos": [],
    "hidden": false,
    "builtin": true,
